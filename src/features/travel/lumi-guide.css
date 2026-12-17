@@ -1,20 +1,155 @@
-.lumi-guide-overlay{z-index:70!important}
-.lumi-guide-card{padding:16px!important;max-width:320px!important;max-height:calc(100% - 32px);overflow-y:auto!important;background:#fff!important;color:#0f2c59}
-.lumi-guide-close{position:absolute;top:14px;right:14px;z-index:2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#edf3fb;color:#4a5f7a}
-.lumi-guide-art{display:flex;align-items:center;justify-content:center;gap:10px;min-height:0;background:#eef6ff;border-radius:20px;margin:2px 0 10px;padding:8px 12px}
-.lumi-guide-art .lumi-guide-mascot{width:72px;height:72px;flex-shrink:0;object-fit:contain;object-position:center;filter:drop-shadow(0 5px 6px #0f2c5915)}
-.lumi-guide-art>span{max-width:100px;font:700 13px/1.5 var(--font-heading);color:#0f2c59}
-.lumi-guide-category{font-size:11px;font-weight:700;color:#526780;margin-bottom:6px}
-.lumi-guide-copy{min-height:0}
-.lumi-guide-copy h2{font:750 18px/1.4 var(--font-heading);margin-bottom:6px;color:#0f2c59}
-.lumi-guide-copy>p{font-size:12px;line-height:1.65;color:#4a5f7a}
-.lumi-guide-progress{display:flex;gap:6px;margin:10px 0 8px}
-.lumi-guide-progress>span{width:7px;height:7px;border-radius:10px;background:#d7e2f1}
+.lumi-coachmark-overlay{position:absolute;inset:0;z-index:70;overflow:hidden;pointer-events:auto;animation:lumiFadeIn .18s ease-out}
+@keyframes lumiFadeIn{from{opacity:0}to{opacity:1}}
+
+.lumi-coachmark-scrim{position:absolute;inset:0;z-index:1;background:transparent;cursor:pointer}
+.lumi-coachmark-scrim.is-fallback{background:rgba(8,16,38,.74);backdrop-filter:blur(2px)}
+
+.lumi-spotlight-hole{
+  position:absolute;
+  z-index:2;
+  pointer-events:none;
+  box-shadow:
+    0 0 0 2.5px rgba(255,255,255,.96),
+    0 0 0 6px rgba(255,166,43,.45),
+    0 0 0 9999px rgba(8,16,38,.74);
+  transition:
+    top .26s cubic-bezier(.22,1,.36,1),
+    left .26s cubic-bezier(.22,1,.36,1),
+    width .26s cubic-bezier(.22,1,.36,1),
+    height .26s cubic-bezier(.22,1,.36,1),
+    border-radius .26s ease;
+}
+
+.lumi-coachmark-card{
+  position:absolute;
+  z-index:4;
+  width:min(340px,calc(100% - 28px));
+  max-height:calc(100% - 28px);
+  padding:15px 16px 14px;
+  border-radius:22px;
+  background:#ffffff;
+  color:#0f2c59;
+  box-shadow:0 20px 44px rgba(8,16,38,.36),0 2px 10px rgba(15,44,89,.12);
+  border:1px solid rgba(226,232,240,.9);
+  transition:top .26s cubic-bezier(.22,1,.36,1),left .26s cubic-bezier(.22,1,.36,1);
+}
+.lumi-coachmark-card.is-centered{
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+}
+
+.lumi-coachmark-arrow{
+  position:absolute;
+  width:14px;
+  height:14px;
+  background:#ffffff;
+  transform:translateX(-50%) rotate(45deg);
+  pointer-events:none;
+}
+.lumi-coachmark-arrow.is-top{
+  top:-7px;
+  border-top:1px solid rgba(226,232,240,.9);
+  border-left:1px solid rgba(226,232,240,.9);
+}
+.lumi-coachmark-arrow.is-bottom{
+  bottom:-7px;
+  border-right:1px solid rgba(226,232,240,.9);
+  border-bottom:1px solid rgba(226,232,240,.9);
+}
+
+.lumi-guide-close{
+  position:absolute;
+  top:12px;
+  right:12px;
+  z-index:2;
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:#f1f5f9;
+  color:#4a5f7a;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.lumi-guide-close:hover{background:#e2e8f0;color:#0f2c59}
+
+.lumi-coachmark-top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-right:28px;
+  margin-bottom:8px;
+}
+.lumi-coachmark-mascot{
+  width:56px;
+  height:56px;
+  flex-shrink:0;
+  object-fit:contain;
+  object-position:center;
+  filter:drop-shadow(0 6px 10px rgba(15,44,89,.18));
+}
+.lumi-coachmark-header-copy{min-width:0;flex:1}
+.lumi-guide-category{
+  display:inline-block;
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.02em;
+  color:#d97706;
+  background:#fffbeb;
+  padding:2px 8px;
+  border-radius:999px;
+  margin-bottom:4px;
+}
+.lumi-coachmark-header-copy h2{
+  font:800 17px/1.28 var(--font-heading);
+  color:#0f2c59;
+  margin:0;
+}
+
+.lumi-coachmark-copy{min-height:0}
+.lumi-coachmark-copy p{
+  font-size:12.5px;
+  line-height:1.58;
+  color:#4a5f7a;
+  margin:0;
+}
+
+.lumi-guide-progress{display:flex;align-items:center;gap:6px;margin:12px 0 10px}
+.lumi-guide-progress>span{width:7px;height:7px;border-radius:10px;background:#dce5f2;transition:width .2s ease,background .2s ease}
 .lumi-guide-progress>span.current{width:24px;background:#0f2c59}
-.lumi-guide-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.lumi-guide-actions button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:8px 5px;font-size:12px;font-weight:700;color:#4a5f7a;border-radius:14px;white-space:nowrap}
-.lumi-guide-actions button:disabled{opacity:.4;cursor:default}
-.lumi-guide-actions .lumi-guide-next{background:#0f2c59;color:white;padding:8px 14px}
-.lumi-guide-card button:focus-visible{outline:3px solid #ffa62b;outline-offset:2px}
+
+.lumi-guide-actions{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.lumi-guide-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-height:36px;
+  padding:7px 10px;
+  font-size:12px;
+  font-weight:700;
+  color:#4a5f7a;
+  border-radius:999px;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .15s,color .15s,transform .12s;
+}
+.lumi-guide-actions button:active:not(:disabled){transform:scale(.97)}
+.lumi-guide-actions button:disabled{opacity:.38;cursor:default}
+.lumi-guide-actions .lumi-guide-skip{background:#f1f5f9;color:#475569;padding:7px 13px}
+.lumi-guide-actions .lumi-guide-skip:hover{background:#e2e8f0}
+.lumi-guide-actions .lumi-guide-next{background:#0f2c59;color:#ffffff;padding:7px 15px;box-shadow:0 4px 12px rgba(15,44,89,.22)}
+.lumi-guide-actions .lumi-guide-next:hover{background:#163c75}
+.lumi-coachmark-card button:focus-visible{outline:3px solid #ffa62b;outline-offset:2px}
+
 .aly-guide-replay{display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;margin:10px 16px 0;padding:10px 12px;background:#fff4df;border-radius:14px;color:#715020;font-size:12px;font-weight:700}
-@container device (max-width:340px){.lumi-guide-card{padding:16px!important}.lumi-guide-art .lumi-guide-mascot{width:64px;height:64px}.lumi-guide-art{min-height:0}.lumi-guide-copy{min-height:0}.lumi-guide-actions{gap:4px}.lumi-guide-actions button{font-size:11px}}
+
+@container device (max-width:340px){
+  .lumi-coachmark-card{padding:13px 14px 12px}
+  .lumi-coachmark-mascot{width:48px;height:48px}
+  .lumi-coachmark-header-copy h2{font-size:15.5px}
+  .lumi-guide-actions{gap:4px}
+  .lumi-guide-actions button{font-size:11px;padding:6px 9px}
+}

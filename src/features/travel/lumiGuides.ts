@@ -28,46 +28,168 @@ export const LUMI_GUIDE_ACTIONS={
  chat:pose('a',2,1,'cầm loa trao đổi cùng nhóm'),
 } as const;
 export type LumiGuideAction=keyof typeof LUMI_GUIDE_ACTIONS;
-export type LumiGuide = {id:string;name:string;action:LumiGuideAction;steps:{title:string;text:string;action?:LumiGuideAction}[]};
+export type LumiGuideStep={
+ title:string;
+ text:string;
+ action?:LumiGuideAction;
+ /** CSS selector inside `.travel-device` to spotlight during this step. */
+ target?:string;
+ pad?:number;
+};
+export type LumiGuide={id:string;name:string;action:LumiGuideAction;steps:LumiGuideStep[]};
+
+type StepDef=[string,string,string?,number?];
 const stepActions:Record<string,LumiGuideAction[]>={
  'wizard-destination':['pin','map'], 'wizard-places':['map','route'],
  'wizard-dates':['laptop','route'], 'wizard-companions':['announce','laptop'],
  'wizard-budget':['laptop','reading'], 'wizard-stay':['safari','reading'],
  'wizard-preferences':['idea','laptop'], 'wizard-summary':['laptop','route'],
  'wizard-subscription':['reading','idea'], 'wizard-refine':['idea','laptop'],
- home:['localGuide','map','announce'],explore:['pin','reading'],stays:['safari','reading'],
- trips:['hiking','tour'],overview:['localGuide','route'],itinerary:['route','laptop'],
+ home:['localGuide','map','tour','announce'],explore:['search','pin','reading'],stays:['safari','reading'],
+ trips:['hiking','tour'],overview:['localGuide','route','laptop'],itinerary:['route','idea','laptop'],
  map:['pin','route'],expenses:['laptop','announce'],preparation:['hiking','reading'],
  camera:['tour','celebrate'],memories:['reading','celebrate'],group:['announce','hiking'],
  wallet:['reading','laptop'],community:['announce','tour'],profile:['tour','idea'],
  proposal:['laptop','idea'],manual:['route','reading'],subscription:['reading','celebrate'],today:['hiking','route'], 'memory-map':['pin','reading'],
 };
-const guide=(id:string,name:string,action:LumiGuideAction,steps:[string,string][]):LumiGuide=>({id,name,action,steps:steps.map(([title,text],index)=>({title,text,action:stepActions[id]?.[index]||action}))});
+const guide=(id:string,name:string,action:LumiGuideAction,steps:StepDef[]):LumiGuide=>({
+ id,
+ name,
+ action,
+ steps:steps.map(([title,text,target,pad],index)=>({
+  title,
+  text,
+  target,
+  pad,
+  action:stepActions[id]?.[index]||action,
+ })),
+});
+
 export function lumiGuideFor(path:string):LumiGuide|null {
  const wizard=path.split('/wizard/')[1];
- const wizardSteps:Record<string,[string,string]>={destination:['Đi đâu, khi nào?','Chọn điểm đến và khoảng ngày. Bước tiếp theo vẫn có danh sách nơi muốn ghé để bạn lựa chọn.'],places:['Chọn địa điểm bạn thích','Dùng danh mục hoặc tìm theo tên. Chạm để chọn hoặc bỏ chọn địa điểm; bạn chưa cần xếp theo ngày.'],dates:['Chọn ngày và giờ','Chọn ngày đi, ngày về rồi mở từng ô giờ. Chọn giờ 1–12, phút và AM/PM, nhấn Xong để lưu.'],companions:['Người đi và ngân sách','Chọn đi một mình hoặc theo nhóm, số người và ngân sách mỗi người. Tiếp tục để xem và chọn khách sạn theo ngân sách trước khi tạo lịch.'],budget:['Dự tính chi phí','Chọn mức ngân sách cho mỗi người. Nếu qua đêm, kiểm tra ngân sách mỗi phòng và số phòng.'],stay:['Chọn chỗ nghỉ','So sánh giá theo ngân sách rồi chọn khách sạn để tạo lịch. Nếu chưa muốn chọn, bấm Để sau, xem lịch trước.'],preferences:['Thêm sở thích riêng','Chọn hoạt động, phương tiện và ghi chú để kế hoạch phù hợp với bạn hơn.'],summary:['Chọn cách lên lịch','Để AI xếp các điểm đã chọn, hoặc tự xếp lịch. Mở thông tin chuyến đi để kiểm tra và chỉnh lại trước khi chọn gói.'],subscription:['Chọn gói cho chuyến đi','So sánh quyền lợi, chọn gói rồi tiếp tục theo cách lên lịch bạn đã chọn. Bản trải nghiệm không thu tiền.']};
- if(wizard==='ai-proposal')return guide('proposal','Lịch đề xuất','laptop',[['Xem lịch trước khi dùng','Cuộn xem hoạt động từng ngày. Mở Tinh chỉnh chuyến đi nếu muốn đổi sở thích hoặc chỗ ở.'],['Chọn cách tiếp tục','Dùng lịch trình này để lưu chuyến, hoặc Lưu và chỉnh lịch trình để sửa hoạt động. Tạo phương án khác sẽ dùng thêm một lượt AI.']]);
- if(path==='/trip/manual/new')return guide('manual','Tự xếp lịch','route',[['Xếp điểm vào từng ngày','Chọn địa điểm chưa xếp, chọn ngày và giờ để thêm vào lịch. Bạn cũng có thể tự nhập điểm khác.'],['Lưu khi đã sẵn sàng','Xếp các điểm đã chọn vào lịch rồi nhấn Lưu chuyến đi. Bạn có thể tiếp tục chỉnh sau khi lưu.']]);
- if(wizard==='refine')return guide('wizard-refine','Tinh chỉnh chuyến đi','heart',[['Lịch trước, tinh chỉnh sau','Thêm tối đa 3 sở thích, chọn chỗ ở hoặc để sau. Lịch được cập nhật khi quay lại bản đề xuất.'],['Gói chuyến đi là tuỳ chọn','Bạn có thể xem và chọn gói sau khi đã thấy lịch đầu tiên.']]);
- const wizardActions:Record<string,LumiGuideAction>={destination:'tour',places:'map',dates:'clock',companions:'wave',budget:'budget',stay:'hotel',preferences:'heart',summary:'checklist',subscription:'laptop'};
- if(wizardSteps[wizard])return guide(`wizard-${wizard}`,'Lên kế hoạch',wizardActions[wizard],[wizardSteps[wizard],['Đi tiếp khi đã sẵn sàng','Các lựa chọn của bạn được giữ khi quay lại bước trước. Dùng nút Tiếp tục ở cuối màn hình để sang bước kế tiếp.']]);
- if(path==='/home')return guide('home','Trang chủ','tour',[['Lumi chào bạn!','Mình sẽ cùng bạn chọn điểm đến, lên kế hoạch và lưu lại kỷ niệm. Mỗi chức năng đều có hướng dẫn riêng.'],['Bắt đầu một chuyến đi','Chạm Chọn điểm đến để lên kế hoạch mới, hoặc mở thẻ chuyến đi để tiếp tục kế hoạch đang có.'],['Cần mình giúp?','Mở Hỏi Lumi để xem lịch, tra chi tiêu hoặc xem lại hướng dẫn cho trang hiện tại.']]);
- if(path==='/explore'||path==='/search'||path.startsWith('/destination/')||path.startsWith('/place/'))return guide('explore','Khám phá','search',[['Tìm nơi bạn muốn ghé','Dùng thanh tìm kiếm và danh mục để tìm địa điểm, đồ ăn hoặc trải nghiệm phù hợp.'],['Xem trước khi lựa chọn','Mở thẻ để xem chi tiết. Dùng biểu tượng trái tim để lưu địa điểm bạn thích.']]);
- if(path==='/explore/stays'||path.startsWith('/stay/'))return guide('stays','Chỗ ở','hotel',[['Tìm chỗ nghỉ phù hợp','Xem các thẻ chỗ ở và lọc theo nhu cầu. Giá hiển thị là giá tham khảo.'],['Xem chi tiết chỗ ở','Mở một thẻ để xem hình ảnh, tiện ích và thông tin. Khi đi từ luồng lên kế hoạch, bạn có thể chọn chỗ ở cho chuyến đi.']]);
- if(path==='/trips')return guide('trips','Chuyến đi','ticket',[['Các hành trình của bạn','Mở thẻ chuyến đi để xem lịch, bản đồ, chuẩn bị và kỷ niệm.'],['Tạo chuyến mới','Dùng nút Tạo chuyến mới để bắt đầu, hoặc tiếp tục bản nháp đang có.']]);
- if(path==='/trip/overview')return guide('overview','Tổng quan','checklist',[['Nắm nhanh hành trình','Xem ngày đi, chỗ ở và tiến độ hoạt động của chuyến đi.'],['Đi đến từng chức năng','Thanh phía trên giúp chuyển giữa Tổng quan, Lịch trình, Bản đồ, Chuẩn bị và Kỷ niệm.']]);
- if(/\/trip\/(day|edit)\//.test(path))return guide('itinerary','Lịch trình','map',[['Khám phá từng ngày','Chọn ngày để xem các điểm ghé, khung giờ và dự chi. Mở hoạt động để xem chi tiết.'],['Chỉnh theo nhịp của bạn','Thêm hoặc chỉnh hoạt động trong lịch. Với các gợi ý điều chỉnh, xem trước thay đổi rồi mới áp dụng.']]);
- if(path==='/trip/today')return guide('today','Hôm nay','hiking',[['Sẵn sàng cho điểm tiếp theo','Xem giờ, địa điểm và chỉ đường. Đánh dấu Đến rồi hoặc bỏ qua để chuyển sang hoạt động tiếp theo.'],['Theo nhịp của bạn','Mở lịch cả ngày để xem hoặc chỉnh các hoạt động. Bạn có thể khôi phục điểm đã bỏ qua.']]);
- if(path==='/trip/recap/map')return guide('memory-map','Bản đồ ảnh','pin',[['Kỷ niệm theo địa điểm','Chạm cụm ảnh để phóng gần, hoặc chọn ảnh trong dải bên dưới để xem.'],['Xem lại khoảnh khắc','Chuyển giữa Tất cả chuyến và Chuyến này. Ảnh chưa gắn vị trí vẫn nằm trong album.']]);
- if(path==='/map'||path==='/trip/route'||path==='/trip/group/location')return guide('map','Bản đồ','map',[['Xem các điểm trên bản đồ','Chọn ngày hoặc loại điểm để xem thông tin liên quan. Chạm vào ghim để xem chi tiết.'],['Xem tuyến di chuyển','Tại bản đồ lộ trình, mở Google Maps để xem chỉ đường thực tế. Vị trí thành viên trong bản trải nghiệm là dữ liệu mẫu.']]);
- if(path.includes('expense'))return guide('expenses','Chi tiêu','budget',[['Ghi lại khoản chi','Chọn Cá nhân hoặc Nhóm, rồi nhấn Thêm khoản chi để nhập số tiền và danh mục.'],['Chia tiền rõ ràng','Với khoản nhóm, chọn người trả và người tham gia. Xem số dư để biết ai cần góp thêm hoặc nhận lại.']]);
- if(path.includes('packing')||path==='/trip/preparation')return guide('preparation','Chuẩn bị','suitcase',[['Chuẩn bị trước ngày đi','Xem các thủ tục và danh sách hành lý trước khi khởi hành.'],['Đánh dấu từng việc','Tích vào các mục đã chuẩn bị và thêm những món đồ riêng của bạn trong danh sách hành lý.']]);
- if(path==='/trip/camera'||path==='/trip/photobooth')return guide('camera','Camera & Photobooth','camera',[['Lưu một khoảnh khắc','Chọn địa điểm chụp, sau đó chọn ảnh từ máy hoặc mở camera.'],['Thử khung Photobooth','Chuyển sang Photobooth, chọn khung rồi thêm ảnh vào từng ô. Xem ảnh hoàn chỉnh trước khi lưu vào album hoặc tải về.']]);
- if(path.includes('journal')||path.includes('/memories')||path.includes('/recap'))return guide('memories','Kỷ niệm','album',[['Giữ lại những điều đáng nhớ','Thêm ảnh vào album, chụp check-in hoặc mở bản đồ kỷ niệm để xem ảnh theo địa điểm.'],['Tạo câu chuyện của bạn','Từ album, mở Tạo video để chọn ảnh và viết lời nhắn. Xem lại nội dung trước khi lưu hoặc chia sẻ.']]);
- if(path.includes('/group'))return guide('group','Không gian nhóm','chat',[['Cùng nhau chuẩn bị','Không gian nhóm tập hợp trao đổi, bình chọn, vị trí và chia tiền cho chuyến đi.'],['Chọn việc cần làm','Mở chức năng tương ứng để nhắn tin, bình chọn hoặc xem thông tin chung. Dữ liệu cộng tác hiện là bản trải nghiệm.']]);
- if(path.startsWith('/wallet'))return guide('wallet','Ví giấy tờ','ticket',[['Giấy tờ ở cùng một nơi','Xem vé và tài liệu của chuyến đi. Mở từng thẻ để xem thông tin chi tiết.'],['Thêm tài liệu','Nhấn Thêm giấy tờ mới, chọn loại tài liệu và nhập thông tin cần lưu.']]);
- if(path.startsWith('/community')||path==='/saved'||path==='/wishlist')return guide('community','Chia sẻ & lưu lại','heart',[['Tìm cảm hứng cho chuyến đi','Xem bài chia sẻ và các địa điểm yêu thích. Mở từng thẻ để xem nội dung.'],['Lưu điều bạn thích','Dùng nút lưu hoặc trái tim để giữ lại bài viết, địa điểm. Kiểm tra nội dung trước khi đăng bài mới.']]);
- if(path==='/profile')return guide('profile','Tài khoản','wave',[['Phong cách du lịch của bạn','Xem và cập nhật tên, sở thích trong DNA du lịch để gợi ý phù hợp hơn.'],['Xem lại khi cần','Các hướng dẫn đã xem sẽ không tự mở lại. Vào Hỏi Lumi và chọn Xem hướng dẫn trang này để mở lại.']]);
- if(path==='/subscription')return guide('subscription','Gói chuyến đi','celebrate',[['Xem quyền lợi hiện tại','Kiểm tra gói và số lượt AI còn lại cho chuyến đi.'],['Chọn gói phù hợp','Mở lựa chọn gói để so sánh trước khi áp dụng. Bản trải nghiệm không thu tiền.']]);
+ const wizardSteps:Record<string,StepDef[]>={
+  destination:[
+   ['Chọn điểm đến','Tìm hoặc chạm vào thành phố bạn muốn đến để bắt đầu tạo hành trình.','.quick-destinations',6],
+   ['Chọn ngày đi và ngày về','Chạm ngày khởi hành rồi ngày kết thúc trên lịch, sau đó nhấn Tiếp tục.','.quick-calendar',6],
+  ],
+  places:[
+   ['Lọc theo sở thích','Chạm danh mục hoặc nút tìm kiếm để xem nhanh các điểm tham quan, ăn uống.','.place-category-tabs',6],
+   ['Chọn nơi bạn muốn ghé','Chạm để chọn hoặc bỏ chọn địa điểm; bước sau sẽ xếp vào từng ngày.','.place-choice-list',6],
+  ],
+  companions:[
+   ['Đi một mình hay cùng nhóm?','Chọn đi một mình hoặc cùng nhóm và điều chỉnh tổng số người tham gia.','.quick-party',6],
+   ['Dự tính ngân sách','Chọn nhanh mức chi hoặc nhập số tiền dự kiến mỗi người để gợi ý chỗ ở phù hợp.','.quick-budget-choices',6],
+  ],
+  stay:[
+   ['So sánh theo ngân sách','Xem mức ngân sách mỗi phòng/đêm được tính sẵn theo số người và số đêm của bạn.','.hotel-budget-summary',6],
+   ['Chọn chỗ nghỉ hoặc để sau','Chạm Chọn để lấy chỗ nghỉ làm điểm xuất phát mỗi ngày, hoặc Để sau để xem lịch trước.','.wizard-stay-card, .travel-empty, .wizard-footer',6],
+  ],
+  summary:[
+   ['Chọn cách lên lịch','Để AI tự xếp các điểm đã chọn, hoặc chọn Tự xếp lịch để chủ động giờ giấc.','.planning-method-options',6],
+   ['Kiểm tra lại thông tin','Mở chi tiết bên dưới để sửa ngày, người đi, ngân sách hoặc địa điểm trước khi tạo lịch.','.method-trip-details',6],
+  ],
+  subscription:[
+   ['Chọn gói cho chuyến đi','So sánh số lượt tạo lịch AI và tính năng từng gói. Bản trải nghiệm không thu tiền.','fieldset',6],
+   ['Tiếp tục tạo lịch','Nhấn nút bên dưới để áp dụng gói đã chọn và bắt đầu tạo lịch trình.','footer button',6],
+  ],
+ };
+ if(wizard==='ai-proposal')return guide('proposal','Lịch đề xuất','laptop',[
+  ['Tinh chỉnh nếu muốn','Mở Tinh chỉnh chuyến đi để đổi sở thích hoặc chọn lại khách sạn mà không mất lịch.','.proposal-refine',6],
+  ['Xem lịch từng ngày','Cuộn xem các hoạt động và khung giờ Lumi gợi ý cho từng ngày.','.proposal-day',6],
+  ['Lưu hoặc chỉnh sửa','Dùng lịch trình này để lưu ngay, hoặc Lưu và chỉnh lịch trình để tự sửa từng mục.','.wizard-footer',6],
+ ]);
+ if(path==='/trip/manual/new')return guide('manual','Tự xếp lịch','route',[
+  ['Kho điểm chưa xếp lịch','Chạm một địa điểm ở đây để chọn ngày và giờ đưa vào lịch trình.','.manual-pool',6],
+  ['Thêm vào từng ngày','Xem các ngày bên dưới, bấm + Thêm địa điểm hoặc xóa bớt bất cứ lúc nào.','.manual-day',6],
+  ['Lưu chuyến đi','Sau khi xếp các điểm đã chọn, nhấn nút bên dưới để lưu và mở tổng quan chuyến đi.','.wizard-footer .travel-pill',6],
+ ]);
+ if(wizard==='refine')return guide('wizard-refine','Tinh chỉnh chuyến đi','heart',[
+  ['Chọn sở thích nổi bật','Chọn tối đa 3 sở thích để lịch đề xuất ưu tiên các điểm phù hợp với bạn hơn.','.quick-interests',6],
+  ['Chỗ ở không bắt buộc','Chọn khách sạn để tối ưu thứ tự di chuyển, hoặc giữ Để sau rồi quay lại xem lịch.','.quick-stay, .quick-no-stay',6],
+ ]);
+ const wizardActions:Record<string,LumiGuideAction>={destination:'tour',places:'map',companions:'wave',stay:'hotel',summary:'checklist',subscription:'laptop'};
+ if(wizardSteps[wizard])return guide(`wizard-${wizard}`,'Lên kế hoạch',wizardActions[wizard],wizardSteps[wizard]);
+
+ if(path==='/home')return guide('home','Trang chủ','tour',[
+  ['Bắt đầu chuyến đi mới','Chạm Chọn điểm đến để chọn thành phố, ngày đi và để Lumi lên lịch trình cho bạn.','.home-cinematic button',6],
+  ['Tìm chỗ ở & Bản đồ ảnh','Mở nhanh bộ sưu tập khách sạn theo ngân sách hoặc xem lại ảnh kỷ niệm trên bản đồ.','.home-quick-links',6],
+  ['Tiếp tục kế hoạch đang có','Chạm vào thẻ chuyến đi để vào thẳng lịch hôm nay, lịch từng ngày và công cụ nhóm.','.home-active-trip',6],
+  ['Trợ lý & Hướng dẫn Lumi','Mở Hỏi Lumi để hỏi lịch, chi tiêu, đường đi; hoặc bấm nút ? trên đầu trang để xem lại hướng dẫn.','.aly-launcher',8],
+ ]);
+ if(path==='/explore')return guide('explore','Khám phá','search',[
+  ['Tìm kiếm & Lọc nhanh','Nhập tên điểm đến, món ăn hoặc mở bộ lọc nâng cao để tìm nơi đúng gu.','header .rounded-full.px-4, header input[type="text"]',6],
+  ['Lọc theo danh mục','Chạm các thẻ danh mục để xem riêng quán cà phê, biển, ăn uống hay khách sạn.','header .overflow-x-auto',4],
+  ['Mở Bản đồ & Wishlist','Chuyển nhanh sang bản đồ tương tác hoặc mở danh sách địa điểm bạn đã lưu.','button[aria-label="Xem bản đồ"]',6],
+ ]);
+ if(path==='/search'||path.startsWith('/destination/')||path.startsWith('/place/'))return guide('explore','Khám phá','search',[
+  ['Xem thông tin chi tiết','Kiểm tra giờ mở cửa, mức giá tham khảo, đánh giá mẫu và vị trí địa điểm tại đây.','main',0],
+  ['Lưu hoặc thêm vào lịch','Dùng các nút thao tác để lưu điểm yêu thích hoặc đưa thẳng vào chuyến đi của bạn.','footer, header',4],
+ ]);
+ if(path==='/explore/stays'||path.startsWith('/stay/'))return guide('stays','Chỗ ở','hotel',[
+  ['Tìm & lọc theo ngân sách','Tìm theo tên/khu vực hoặc lọc loại chỗ ở. Giá hiển thị mang tính tham khảo.','.stay-search, .stay-detail-body',6],
+  ['Chọn chỗ nghỉ cho chuyến đi','Mở thẻ để xem tiện ích, vị trí và dùng làm điểm xuất phát tối ưu lộ trình mỗi ngày.','.stay-card, .stay-booking-bar',6],
+ ]);
+ if(path==='/trips')return guide('trips','Chuyến đi','ticket',[
+  ['Tạo mới hoặc nhập mã nhóm','Bắt đầu lên lịch bằng AI, tự xếp từ trang trống hoặc nhập mã mời tham gia chuyến nhóm.','.trips-quick-actions',6],
+  ['Lọc & quản lý chuyến đi','Lọc theo Sắp đi, Đang đi, Đã kết thúc và chạm vào thẻ để mở không gian chuyến đi.','.trips-filters',6],
+ ]);
+ if(path==='/trip/overview')return guide('overview','Tổng quan','checklist',[
+  ['Thanh công cụ chuyến đi','Chuyển nhanh giữa Tổng quan, Hôm nay/Lịch trình, Bản đồ, Chuẩn bị, Nhóm và Kỷ niệm.','.trip-workspace-nav',4],
+  ['Lối tắt Hôm nay, Chi tiêu, Camera','Mở ngay việc cần dùng nhất khi đang đi: xem điểm tiếp theo, ghi chi tiêu hoặc chụp check-in.','.overview-tools',6],
+  ['Theo dõi lịch từng ngày','Chạm vào từng ngày để xem giờ ghé, đánh dấu hoàn thành hoặc điều chỉnh lịch trình.','.overview-day-card',6],
+ ]);
+ if(/\/trip\/(day|edit)\//.test(path))return guide('itinerary','Lịch trình','map',[
+  ['Chọn ngày cần xem','Chuyển nhanh giữa các ngày trong chuyến đi ở cột bên trái.','.daily-rail, .adaptive-day-tabs',6],
+  ['AI thích nghi theo tình huống','Gặp trời mưa, trễ giờ hoặc muốn nghỉ ngơi? Chọn tình huống để xem trước gợi ý đổi lịch ngay tại đây.','.adaptive-inline',6],
+  ['Xem lộ trình trên bản đồ','Mở bản đồ lộ trình theo đúng thứ tự các điểm trong ngày và chỉ đường qua Google Maps.','.daily-add',6],
+ ]);
+ if(path==='/trip/today')return guide('today','Hôm nay','hiking',[
+  ['Điểm tiếp theo của bạn','Xem giờ dự kiến, địa chỉ, mở chỉ đường Google Maps hoặc đánh dấu Đến rồi / Bỏ qua.','.core-next-card, .core-empty',6],
+  ['Mở lịch cả ngày & AI thích nghi','Chạm để xem toàn bộ hoạt động hôm nay hoặc điều chỉnh lịch nếu thay đổi kế hoạch.','.core-action-row',6],
+ ]);
+ if(path==='/trip/recap/map')return guide('memory-map','Bản đồ ảnh','pin',[
+  ['Chuyển phạm vi hiển thị','Xem ảnh của tất cả chuyến đi hoặc chỉ riêng chuyến hiện tại.','.memory-scope',6],
+  ['Dải ảnh kỷ niệm','Chạm cụm ghim trên bản đồ để phóng gần hoặc chọn ảnh ở dải bên dưới để xem lớn.','.memory-bottom',6],
+ ]);
+ if(path==='/map'||path==='/trip/route'||path==='/trip/group/location')return guide('map','Bản đồ','map',[
+  ['Chọn lớp & ngày hiển thị','Chuyển giữa Địa điểm, Chỗ ở, Thành viên mẫu hoặc chọn từng ngày trong lịch.','.map-layer-chips, .adaptive-day-tabs',6],
+  ['Xem chi tiết & Chỉ đường','Chạm vào ghim trên bản đồ hoặc mở Google Maps để xem tuyến đường thực tế.','.route-map-card, .map-bottom-sheet',6],
+ ]);
+ if(path.includes('expense'))return guide('expenses','Chi tiêu','budget',[
+  ['Chuyển Cá nhân & Nhóm','Theo dõi riêng khoản chi cá nhân hoặc sổ chi chung và tự động chia đều cho nhóm.','.polish-segments',6],
+  ['Ngân sách & Thêm khoản chi','Đặt hạn mức ngân sách tại đây và nhấn + Thêm khoản chi ở cuối màn hình để ghi nhận nhanh.','.spend-summary',6],
+ ]);
+ if(path.includes('packing')||path==='/trip/preparation')return guide('preparation','Chuẩn bị','suitcase',[
+  ['Thời tiết & Hành lý thông minh','Xem dự báo minh họa và mở danh sách hành lý để tích chọn đồ dùng theo từng nhóm.','.preparation-packing, main > div:first-child',6],
+  ['Checklist trước khởi hành','Đánh dấu từng thủ tục đã hoàn tất để không bỏ sót giấy tờ quan trọng.','.preparation-checklist, .space-y-2',6],
+ ]);
+ if(path==='/trip/camera'||path==='/trip/photobooth')return guide('camera','Camera & Photobooth','camera',[
+  ['Chụp ảnh hoặc ghép Photobooth','Chuyển giữa chụp ảnh đơn và khung Photobooth 3 ô cực xinh để lưu vào album.','.camera-mode-tabs',6],
+  ['Chọn ảnh hoặc mở camera','Tải ảnh từ thiết bị hoặc bật camera chụp trực tiếp rồi lưu/tải về ngay.','.booth-actions',6],
+ ]);
+ if(path.includes('journal')||path.includes('/memories')||path.includes('/recap'))return guide('memories','Kỷ niệm','album',[
+  ['Bản đồ kỷ niệm','Mở bản đồ ảnh để xem lại từng bức ảnh gắn theo nơi bạn đã đi qua.','.journal-memory-card, .memories-map-link',6],
+  ['Chụp, tạo video & thêm ảnh','Chụp check-in mới, dựng video recap kỷ niệm hoặc tải ảnh từ máy vào album.','.journal-actions, .memories-tabs',6],
+ ]);
+ if(path.includes('/group'))return guide('group','Không gian nhóm','chat',[
+  ['Sổ chi tiêu chung','Xem tổng chi của cả nhóm và mở bảng chia tiền, quyết toán công bằng.','.core-expense-link',6],
+  ['Bình chọn & Lịch chung','Cả nhóm cùng biểu quyết quán ăn, xem lịch chung, nhắn tin hoặc xem vị trí minh họa.','.core-action-row',6],
+ ]);
+ if(path.startsWith('/wallet'))return guide('wallet','Ví giấy tờ','ticket',[
+  ['Tìm & lọc giấy tờ','Tìm nhanh theo tên vé, mã đặt chỗ hoặc lọc theo Vé, Khách sạn, CCCD, Bảo hiểm.','main input[type="text"], header',6],
+  ['Lưu giữ tài liệu chuyến đi','Mở từng thẻ để xem chi tiết hoặc thêm giấy tờ mới vào ví của bạn.','footer, main',6],
+ ]);
+ if(path.startsWith('/community')||path==='/saved'||path==='/wishlist')return guide('community','Chia sẻ & lưu lại','heart',[
+  ['Lọc bảng tin cộng đồng','Chuyển nhanh giữa Khám phá, Đang theo dõi và Gần đây để xem bài viết phù hợp.','nav[aria-label="Bộ lọc cộng đồng"], header',6],
+  ['Lưu & chia sẻ trải nghiệm','Thích, lưu bài viết hoặc địa điểm hay để dùng cho chuyến đi sắp tới của bạn.','article, main',6],
+ ]);
+ if(path==='/profile')return guide('profile','Tài khoản','wave',[
+  ['DNA Du lịch cá nhân','Xem và chỉnh sửa sở thích, phong cách để Lumi gợi ý lịch trình hợp gu hơn.','.profile-dna-card',6],
+  ['Quản lý gói chuyến đi','Kiểm tra gói hiện tại và số lượt lập kế hoạch AI còn lại của chuyến đi đang mở.','.profile-plan-card',6],
+ ]);
+ if(path==='/subscription')return guide('subscription','Gói chuyến đi','celebrate',[
+  ['Quyền lợi gói hiện tại','Kiểm tra gói đang áp dụng và số lượt AI còn lại của chuyến đi này.','.adaptive-notice',6],
+  ['Chọn hoặc nâng cấp gói','Mở bảng gói để so sánh Miễn phí, Solo và Group. Bản demo không thu tiền.','.travel-pill',6],
+ ]);
  return null;
 }

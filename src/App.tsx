@@ -195,6 +195,7 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [homeUnlocked, setHomeUnlocked] = useStored<boolean>('travaiy-home-unlocked-v1', false);
+  const [autoGuidePending, setAutoGuidePending] = useStored<boolean>('travaiy-auto-guide-pending-v1', false);
 
   const [userPreferences, setUserPreferences] = useStored<UserPreferences>('travaiy-user-preferences-v1', INITIAL_PREFERENCES);
   const editingTravelDNA = new URLSearchParams(location.search).get('from') === 'profile';
@@ -416,8 +417,9 @@ export default function App() {
           element={
             <WelcomeScreen
               onStart={() => navigate('/onboarding/name')}
-              onLoginSuccess={(name) => {
+              onLoginSuccess={(name, isNewAccount) => {
                 if (name) setUserName(name);
+                setAutoGuidePending(!!isNewAccount);
                 setHomeUnlocked(true);
                 navigate('/home');
               }}
@@ -493,6 +495,7 @@ export default function App() {
               preferences={userPreferences}
               userName={userName}
               onFinish={() => {
+                setAutoGuidePending(true);
                 setHomeUnlocked(true);
                 navigate('/home');
               }}
@@ -877,6 +880,7 @@ export default function App() {
               onLogout={() => {
                 setUserName('Khách');
                 setHomeUnlocked(false);
+                setAutoGuidePending(false);
                 navigate('/welcome');
               }}
               onOpenWishlist={() => navigate('/wishlist')}
@@ -891,7 +895,13 @@ export default function App() {
         {/* Catch-all fallback */}
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
-      {homeUnlocked && !/^\/(welcome|onboarding|auth)(\/|$)/.test(location.pathname) && <AlyAssistant key={location.pathname}/>}
+      {homeUnlocked && !/^\/(welcome|onboarding|auth)(\/|$)/.test(location.pathname) && (
+        <AlyAssistant
+          key={location.pathname}
+          autoGuidePending={autoGuidePending}
+          onConsumeAutoGuide={() => setAutoGuidePending(false)}
+        />
+      )}
     </DeviceFrame>
   );
 }

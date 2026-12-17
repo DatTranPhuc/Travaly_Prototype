@@ -59,7 +59,7 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({
 
       {/* Header */}
       <header className="px-5 pt-2 pb-2 bg-white/90 backdrop-blur-md sticky top-0 z-20 border-b border-slate-100/80">
-        <div className="flex items-center justify-between">
+        <div className="explore-top-row flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h1 className="text-[24px] font-extrabold text-[#0d1d26] tracking-tight leading-none font-heading">
               Khám phá

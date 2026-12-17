@@ -4,7 +4,7 @@ import { IOSStatusBar } from '../common/IOSStatusBar';
 
 interface WelcomeScreenProps {
   onStart: () => void;
-  onLoginSuccess: (userName?: string) => void;
+  onLoginSuccess: (userName?: string, isNewAccount?: boolean) => void;
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onLoginSuccess }) => {
@@ -44,7 +44,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onLoginSu
     showToast('Đăng nhập thành công! Chào mừng bạn quay trở lại.');
     setActiveSheet('none');
     setTimeout(() => {
-      onLoginSuccess(loginEmail.split('@')[0] || 'Hoàng Nam');
+      onLoginSuccess(loginEmail.split('@')[0] || 'Hoàng Nam', false);
     }, 600);
   };
 
@@ -57,7 +57,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onLoginSu
     showToast('Tạo tài khoản thành công!');
     setActiveSheet('none');
     setTimeout(() => {
-      onLoginSuccess(signupName || 'Thành viên mới');
+      onLoginSuccess(signupName || 'Thành viên mới', true);
     }, 600);
   };
 
@@ -65,7 +65,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onLoginSu
     showToast(`Đăng nhập ${provider} thành công!`);
     setActiveSheet('none');
     setTimeout(() => {
-      onLoginSuccess(provider === 'Google' ? 'Minh Anh' : 'Quốc Bảo');
+      onLoginSuccess(provider === 'Google' ? 'Minh Anh' : 'Quốc Bảo', false);
     }, 600);
   };
 

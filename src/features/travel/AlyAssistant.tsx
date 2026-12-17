@@ -8,14 +8,18 @@ import {useStored,useTravel} from './TravelContext';
 import './aly.css';
 
 type Message={id:string;role:'user'|'assistant';text:string;link?:{label:string;path:string}};
-export function AlyAssistant(){
+export function AlyAssistant({autoGuidePending=false,onConsumeAutoGuide}:{autoGuidePending?:boolean;onConsumeAutoGuide?:()=>void}={}){
  const {pathname,search}=useLocation();const navigate=useNavigate();const {plan,expenses}=useTravel();
  const guide=lumiGuideFor(pathname);
- const [seenGuides,setSeenGuides]=useStored<Record<string,boolean>>('travaiy-lumi-guides-v2',{});
- const [guideOpen,setGuideOpen]=useState(()=>!!guide&&!seenGuides[guide.id]);
- // Re-evaluate on navigation; the assistant stays mounted between pages.
- useEffect(()=>{setGuideOpen(!!guide&&!seenGuides[guide.id]);},[guide?.id,seenGuides]);
- const closeGuide=useCallback(()=>{if(guide)setSeenGuides(previous=>({...previous,[guide.id]:true}));setGuideOpen(false);},[guide?.id,setSeenGuides]);
+ const [guideOpen,setGuideOpen]=useState(()=>!!guide&&autoGuidePending);
+ // Auto-open only once after creating a new account; never auto-reopen on other pages or logins.
+ useEffect(()=>{
+  if(guide&&autoGuidePending){
+   setGuideOpen(true);
+   onConsumeAutoGuide?.();
+  }
+ },[guide?.id,autoGuidePending,onConsumeAutoGuide]);
+ const closeGuide=useCallback(()=>{onConsumeAutoGuide?.();setGuideOpen(false);},[onConsumeAutoGuide]);
  const [open,setOpen]=useState(false);const [draft,setDraft]=useState('');
  const [conversations,setConversations]=useStored<Record<string,Message[]>>('travaiy-aly-conversations-v1',{});
  const messages=conversations[plan.id]||[];const end=useRef<HTMLDivElement>(null);const close=useCallback(()=>setOpen(false),[]);
